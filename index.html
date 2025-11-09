@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DO<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ファストフード店の店員ごっこ</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-image: url("https://d2j6doapa7j1ze.cloudfront.net/upload_picture/S1397881934521_1.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; color: #333; min-height: 100vh; position: relative; z-index: 0; }
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.85); z-index: -1; }
+h1 { text-align: center; margin-bottom: 15px; color: #b02e0c; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+#menuList { max-width: 400px; margin: 0 auto 30px auto; padding: 15px 20px; background: #fff8e1; border-radius: 10px; box-shadow: 2px 3px 8px rgba(0,0,0,0.1); color: #7a2e0c; }
+#menuList h2 { margin-top: 0; margin-bottom: 10px; font-weight: bold; text-align: center; text-shadow: 1px 1px 2px #fff; }
+#menuList ul { list-style-type: none; padding-left: 0; margin: 0; }
+#menuList li { padding: 5px 0; border-bottom: 1px solid #f2d399; font-weight: 600; }
+#menuList li:last-child { border-bottom: none; }
+#menuList li span { font-weight: normal; color: #a35c00; font-size: 0.9em; display: block; margin-top: 3px; }
+#chat { max-width:500px; margin:0 auto; padding:10px; background:#fff8e1; border-radius:10px; min-height:150px; box-shadow:2px 3px 8px rgba(0,0,0,0.1); overflow-y:auto; }
+#ingredients { margin-bottom: 10px; text-align: center; }
+#ingredients button { margin: 6px; padding: 8px 15px; font-size: 1em; border: none; border-radius: 25px; color: #fff; cursor: pointer; box-shadow: 1px 2px 4px rgba(0,0,0,0.2); transition: background-color 0.3s; }
+#ingredients button.red { background-color: #d84315; }
+#ingredients button.red:hover { background-color: #a32a0a; }
+#ingredients button.blue { background-color: #1976d2; }
+#ingredients button.blue:hover { background-color: #0d47a1; }
+#basket { margin-top: 15px; text-align: center; min-height: 30px; }
+#basket span { display: inline-block; background-color: #d84315; color: white; padding: 5px 12px; margin: 4px 6px; border-radius: 20px; font-weight: bold; box-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
+#finishButton { display: block; margin: 25px auto; padding: 12px 25px; font-size: 1.2em; background-color: #d84315; color: white; border: none; border-radius: 30px; cursor: pointer; box-shadow: 2px 3px 5px rgba(0,0,0,0.3); transition: background-color 0.3s; }
+#finishButton:hover { background-color: #a32a0a; }
+#score { text-align:center; font-weight:bold; margin-top:10px; font-size:1.2em; }
+#timerDisplay { text-align:center; font-weight:bold; margin-top:5px; font-size:1.1em; color:#d84315; }
+</style>
+</head>
+<body>
+<h1>ファストフード店の店員ごっこ</h1>
+
+<section id="menuList">
+ <h2>今日のメニュー</h2>
+ <ul id="menuItems"></ul>
+</section>
+
+<div id="chat"></div>
+<div id="ingredients"></div>
+<div id="basket"></div>
+<button id="finishButton">完成！</button>
+<div id="score">スコア: 0</div>
+<div id="timerDisplay">残り時間: 0秒</div>
+
+<script>
+const menu = {
+ "ハンバーガー": ["バンズ", "パティ", "レタス", "トマト", "ケチャップ"],
+ "チーズバーガー": ["バンズ", "パティ", "チーズ", "レタス", "ケチャップ"],
+ "ポテト": ["ポテト"],
+ "チキンナゲット": ["ナゲット"],
+ "コーラ": ["氷", "炭酸水", "コーラシロップ"],
+ "フルーツシェイク": ["牛乳", "アイスクリーム", "フルーツ"]
+};
+
+const redIngredients = ["バンズ", "パティ", "チーズ", "レタス", "トマト", "ケチャップ","ポテト","ナゲット"];
+const blueIngredients = ["氷", "炭酸水", "コーラシロップ", "牛乳", "アイスクリーム", "フルーツ"];
+const ingredientsAvailable = [...redIngredients, ...blueIngredients];
+
+const timeLimits = {
+ "ハンバーガー": 13,
+ "チーズバーガー": 13,
+ "コーラ": 10,
+ "フルーツシェイク": 10,
+ "ポテト": 5,
+ "チキンナゲット": 5
+};
+
+const customers = ["👧", "👦", "👩", "👨", "👴", "👵"];
+let currentCustomer = "";
+let currentOrder = "";
+let basket = [];
+let timer;
+let timeRemaining = 0;
+let score = 0;
+let customersServed = 0;
+const maxCustomers = 5;
+
+const chatDiv = document.getElementById("chat");
+const ingredientsDiv = document.getElementById("ingredients");
+const basketDiv = document.getElementById("basket");
+const finishButton = document.getElementById("finishButton");
+const scoreDiv = document.getElementById("score");
+const timerDisplay = document.getElementById("timerDisplay");
+
+function addChat(speaker, text){
+ const p = document.createElement("p");
+ p.innerHTML = `<strong>${speaker}</strong> ${text}`;
+ chatDiv.appendChild(p);
+ chatDiv.scrollTop = chatDiv.scrollHeight;
+}
+
+function showMenu(){
+ const menuItems = document.getElementById("menuItems");
+ menuItems.innerHTML = "";
+ for(const dish in menu){
+   const li = document.createElement("li");
+   li.innerHTML = `${dish} <span>材料: ${menu[dish].join(", ")}</span>`;
+   menuItems.appendChild(li);
+ }
+}
+
+function startNewOrder(){
+ if(customersServed >= maxCustomers){
+   gameOver();
+   return;
+ }
+
+ currentOrder = Object.keys(menu)[Math.floor(Math.random() * Object.keys(menu).length)];
+ currentCustomer = customers[Math.floor(Math.random() * customers.length)];
+ basket = [];
+ basketDiv.innerHTML = "";
+ ingredientsDiv.innerHTML = "";
+ finishButton.style.display = "none";
+ chatDiv.innerHTML = "";
+
+ addChat(currentCustomer, `こんにちは！${currentOrder}ください。`);
+
+ setTimeout(()=>{
+   addChat("👨‍🍳店員", `承りました！${currentOrder}を作ります！`);
+   setTimeout(updateIngredients, 500);
+
+   timeRemaining = timeLimits[currentOrder];
+   updateTimerDisplay();
+   clearInterval(timer);
+   timer = setInterval(()=>{
+     timeRemaining--;
+     updateTimerDisplay();
+     if(timeRemaining <= 0){
+       clearInterval(timer);
+       timeUp();
+     }
+   },1000);
+ }, 800);
+}
+
+function updateTimerDisplay(){
+ timerDisplay.textContent = `残り時間: ${timeRemaining}秒`;
+}
+
+function updateIngredients(){
+ ingredientsDiv.innerHTML = "<strong>材料を選んでください：</strong><br>";
+ ingredientsAvailable.forEach(ingredient=>{
+   const button = document.createElement("button");
+   button.textContent = ingredient;
+   if(redIngredients.includes(ingredient)) button.className = "red";
+   if(blueIngredients.includes(ingredient)) button.className = "blue";
+   button.onclick = ()=> addToBasket(ingredient);
+   ingredientsDiv.appendChild(button);
+ });
+ finishButton.style.display = "inline-block";
+}
+
+function addToBasket(ingredient){
+ if(!basket.includes(ingredient)){
+   basket.push(ingredient);
+   const span = document.createElement("span");
+   span.textContent = ingredient;
+   basketDiv.appendChild(span);
+ }
+}
+
+function finishOrder(){
+ clearInterval(timer);
+ const correctIngredients = menu[currentOrder];
+ if(JSON.stringify(basket.sort()) === JSON.stringify(correctIngredients.sort())){
+   const earned = 500 + timeRemaining * 100;
+   score += earned;
+   addChat("👨‍🍳店員", `正解！おいしい料理ができました！スコア +${earned}点`);
+   setTimeout(()=>{
+     addChat(currentCustomer, "ありがとう！とってもおいしいわ😋");
+     addChat("👨‍🍳店員", "よかったです！ありがとうございました！！😊");
+   },300);
+ } else {
+   addChat("👨‍🍳店員", `材料が少し違いました。正しい材料は：${correctIngredients.join(", ")}です`);
+   setTimeout(()=>{
+     addChat(currentCustomer, "あれ？なんだかいつもとちがうような、、、😫");
+     addChat("👨‍🍳店員", "すいません！またのご来店お待ちしています！🙇‍♂️");
+   },300);
+ }
+ scoreDiv.textContent = `スコア: ${score}`;
+ finishButton.style.display = "none";
+ customersServed++;
+ setTimeout(startNewOrder, 2000);
+}
+
+function timeUp(){
+ addChat("👨‍🍳店員", "時間がぁ！！注文に間に合いませんでした😭");
+ finishButton.style.display = "none";
+ customersServed++;
+ setTimeout(startNewOrder, 2000);
+}
+
+function gameOver(){
+ addChat("👨‍🍳店員", "今日の営業は終了です！ありがとうございました！🎉");
+ finishButton.style.display = "none";
+ ingredientsDiv.innerHTML = "";
+ basketDiv.innerHTML = "";
+ timerDisplay.textContent = "営業終了";
+}
+
+finishButton.onclick = finishOrder;
+
+showMenu();
+startNewOrder();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
